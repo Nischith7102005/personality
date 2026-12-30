@@ -27,28 +27,64 @@ cannot do yet is reported as missing rather than faked.
 
 ## 1. Run it
 
+### Windows: double-click `start.bat`
+
+One file does the whole installation and then starts the app. It checks Node and
+Python, creates `backend\.venv`, installs the server and web requirements, offers
+the optional local models, builds one demo persona on a fresh install, starts
+both processes and opens the browser:
+
+```
+[1/6] node v22.x
+[2/6] creating the Python environment, one time ...
+[3/6] installing server requirements ...
+[4/6] installing web dependencies ...
+[5/6] optional models
+      install local speech-to-text, faster-whisper - 150 MB plus a 500 MB model [y/N]
+      install neural embeddings, sentence-transformers - about 2 GB with torch [y/N]
+      ollama found. download a language model, llama3.2, about 2 GB [y/N]
+[6/6] starting the engine and the app ...
+      open  http://localhost:5173
+```
+
+Nothing in step 5 is required — answer `N` to everything and the app still runs;
+its capability panel then states exactly which model is missing. It is
+idempotent: run it again and the existing venv, `node_modules` and data are
+reused. Ctrl-C stops both processes.
+
+Prerequisites it cannot install for you: **Node.js LTS** (nodejs.org) and
+**Python 3.11+** (python.org, "Add python.exe to PATH"). Ollama, Piper and
+voice-clone servers are external binaries; `start.bat` points at their install
+pages instead of pretending to set them up.
+
+### macOS / Linux: one command
+
 ```bash
 npm install
 python3 -m venv backend/.venv
 ./backend/.venv/bin/pip install -r backend/requirements.txt
 
-npm start                 # engine + web app, one command
-# open http://localhost:5173
+npm start                 # engine + web app + demo persona + browser
+# or: npm start -- --seed   to force the demo persona on a fresh data dir
 ```
 
-`npm start` boots the Python engine on `:8787`, waits for `/api/health`, starts
-Vite with a same-origin `/api` proxy, and shuts both down on Ctrl-C. There is no
-`localhost` reference in browser code — the app only ever calls relative `/api/*`.
+`npm start` runs `scripts/start.mjs`: it boots the Python engine on `:8787`,
+waits for `/api/health`, generates the synthetic fixtures and seeds one demo
+persona if the roster is empty, starts Vite with a same-origin `/api` proxy,
+waits for the page to answer, opens the browser, and shuts both processes down
+on Ctrl-C. `PERSONA_NO_OPEN=1` suppresses the browser, `PERSONA_API_PORT` /
+`PERSONA_WEB_PORT` move the ports. There is no `localhost` reference in browser
+code — the app only ever calls relative `/api/*`.
 
-First run has no people in it. To get one immediately:
+Manual seeding, if you want it:
 
 ```bash
 ./backend/.venv/bin/python scripts/make_fixtures.py   # synthetic journal, chat export, portrait, 6 s recording
 ./backend/.venv/bin/python scripts/seed_demo.py       # uploads them, runs the real pipeline
 ```
 
-Or build your own through the 6-step forge: **name & consent → appearance →
-voice → written material → forge → review**.
+Otherwise build your own through the 6-step forge: **name & consent → appearance
+→ voice → written material → forge → review**.
 
 Other commands:
 

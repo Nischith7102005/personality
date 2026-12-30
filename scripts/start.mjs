@@ -12,7 +12,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -91,6 +91,48 @@ function shutdown(code = 0) {
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
+function run(command, commandArgs) {
+  return new Promise((resolvePromise) => {
+    const child = spawn(command, commandArgs, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout.on('data', (buffer) => log('sys', buffer.toString().trimEnd()));
+    child.stderr.on('data', (buffer) => log('sys', buffer.toString().trimEnd()));
+    child.on('exit', (code) => resolvePromise(code ?? 0));
+    child.on('error', (error) => {
+      log('sys', `could not run ${command}: ${error.message}`);
+      resolvePromise(1);
+    });
+  });
+}
+
+async function waitForWeb(port, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/`);
+      if (response.ok) return true;
+    } catch {
+      /* vite is still compiling */
+    }
+    await new Promise((done) => setTimeout(done, 400));
+  }
+  return false;
+}
+
+function openBrowser(url) {
+  if (process.env.PERSONA_NO_OPEN === '1') return;
+  const command =
+    process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]]
+      : process.platform === 'darwin' ? ['open', [url]]
+        : ['xdg-open', [url]];
+  try {
+    const child = spawn(command[0], command[1], { stdio: 'ignore', detached: true });
+    child.on('error', () => log('sys', `open ${url} in your browser (automatic open unavailable)`));
+    child.unref();
+  } catch {
+    log('sys', `open ${url} in your browser`);
+  }
+}
+
 async function waitForEngine(timeoutMs = 45000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -134,11 +176,42 @@ if (!health) {
   shutdown(1);
 } else {
   log('sys', `engine ready · profile=${health.hardwareProfile} · ffmpeg=${health.ffmpeg ? 'yes' : 'no'}`);
+
+  // First run on a fresh data directory: build one demo persona so the room is
+  // not empty. It is synthetic material and labelled "(demo)" everywhere.
+  if (args.includes('--seed')) {
+    const marker = resolve(dataDir, '.demo-seeded');
+    try {
+      const roster = await (await fetch(`http://127.0.0.1:${apiPort}/api/persons`)).json();
+      if (roster.persons?.length || existsSync(marker)) {
+        // Already has people, or the demo was deleted on purpose: leave it be.
+        writeFileSync(marker, new Date().toISOString());
+      } else {
+        if (!existsSync(resolve(root, 'scripts/fixtures/journal.md'))) {
+          log('sys', 'generating the synthetic fixtures used by the demo persona…');
+          await run(python, [resolve(root, 'scripts/make_fixtures.py')]);
+        }
+        log('sys', 'no personas yet — building the synthetic demo persona (about 10 s)…');
+        const code = await run(python, [
+          resolve(root, 'scripts/seed_demo.py'),
+          `http://127.0.0.1:${apiPort}`,
+        ]);
+        if (code === 0) writeFileSync(marker, new Date().toISOString());
+      }
+    } catch (error) {
+      log('sys', `demo seed skipped: ${error.message}`);
+    }
+  }
+
+  const url = `http://localhost:${webPort}`;
   log('sys', '');
-  log('sys', `  ${colours.off}open  http://localhost:${webPort}`);
+  log('sys', `  ${colours.off}open  ${url}`);
   log('sys', `  ${colours.dim}data  ${dataDir}`);
   log('sys', `  ${colours.dim}api   http://localhost:${apiPort}/docs`);
   log('sys', '');
   log('sys', `${colours.dim}Ctrl-C stops both processes.${colours.off}`);
+
+  if (!prod) await waitForWeb(webPort);
+  openBrowser(url);
   void web;
 }
