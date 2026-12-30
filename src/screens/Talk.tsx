@@ -22,13 +22,35 @@ import { SpeechInput } from '../audio/input';
 import { VoiceOutput } from '../audio/output';
 import type { AvatarSpec, ChatMessage, Person, Profile, SystemInfo, VisemeFrame } from '../types';
 
+// The server reports why it answered; that is what changes the face and the hands.
 const EMOTION_BY_INTENT: Record<string, Emotion> = {
   greeting: 'warm',
-  laughing: 'laughing',
-  serious: 'serious',
+  thanks: 'warm',
+  farewell: 'warm',
+  identity: 'warm',
   recall: 'warm',
+  feeling: 'warm',
   'about-user': 'curious',
-  'unknown-answer': 'curious',
+  interests: 'curious',
+  'grounded-reflection': 'warm',
+  'unknown-answer': 'confused',
+  'reality-check': 'serious',
+  opinion: 'serious',
+  work: 'neutral',
+  location: 'neutral',
+  'grounded-answer': 'neutral',
+  statement: 'neutral',
+};
+
+const GESTURE_BY_INTENT: Record<string, GestureName> = {
+  greeting: 'wave',
+  'unknown-answer': 'shake',
+  opinion: 'palms',
+  'grounded-answer': 'explain',
+  'grounded-reflection': 'explain',
+  work: 'explain',
+  location: 'explain',
+  interests: 'explain',
 };
 
 const STATE_LABEL: Record<AvatarState, string> = {
@@ -259,6 +281,8 @@ export default function Talk({
           grounding: done.memories,
         });
         const lineEmotion = EMOTION_BY_INTENT[done.intent ?? ''] ?? (done.provider === 'grounded' ? 'warm' : 'neutral');
+        const lineGesture = GESTURE_BY_INTENT[done.intent ?? ''];
+        if (lineGesture) setGesture({ name: lineGesture, token: Date.now() });
         await speakLine(done.text, lineEmotion);
       } catch (err) {
         if (controller.signal.aborted) {
