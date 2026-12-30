@@ -1,10 +1,17 @@
 # Core server (pure-python + small native wheels, safe on 4 GB VRAM / 8 GB RAM)
+# The pydantic / numpy / pillow floors below are load-bearing, not cosmetic:
+# pydantic 2.12 (core 2.41.5), numpy 2.3.2+ and pillow 11.3+ are the first
+# releases that ship prebuilt CPython 3.14 wheels. The previous pins
+# (pydantic 2.10.4, numpy 2.2.1, pillow 11.1.0) have no cp314 wheels, so on
+# Python 3.14 pip silently fell back to building from source - pillow then
+# died on missing zlib headers and pydantic-core on PyO3's 3.13 cap.
+# Do not downgrade these without checking the wheel tags for your Python.
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 python-multipart==0.0.20
-pydantic==2.10.4
-numpy==2.2.1
-pillow==11.1.0
+pydantic==2.12.5
+numpy==2.3.5
+pillow==12.1.1
 pypdf==5.1.0
 python-docx==1.1.2
 psutil==6.1.1

@@ -56,9 +56,15 @@ idempotent: run it again and the existing venv, `node_modules` and data are
 reused. Ctrl-C stops both processes.
 
 Prerequisites it cannot install for you: **Node.js LTS** (nodejs.org) and
-**Python 3.11+** (python.org, "Add python.exe to PATH"). Ollama, Piper and
-voice-clone servers are external binaries; `start.bat` points at their install
-pages instead of pretending to set them up.
+**Python 3.11–3.14** (python.org, "Add python.exe to PATH"; 3.12 recommended).
+When several Pythons are installed, `start.bat` prefers `py -3.12`, then 3.13,
+then 3.11 — the optional ML wheels lag the newest CPython — and recreates
+`backend\.venv` if it was built with a different Python than the one selected.
+Python 3.14 works for the core server (the pinned `pydantic`/`numpy`/`pillow`
+ship cp314 wheels), but anything newer than 3.14 does not: pip would fall back
+to compiling those packages from source. Ollama, Piper and voice-clone servers
+are external binaries; `start.bat` points at their install pages instead of
+pretending to set them up.
 
 ### macOS / Linux: one command
 
