@@ -47,6 +47,9 @@ both processes and opens the browser:
       open  http://localhost:5173
 ```
 
+`start.bat all` answers yes to every optional model and installs the lot
+unattended — that is the "give me everything" path.
+
 Nothing in step 5 is required — answer `N` to everything and the app still runs;
 its capability panel then states exactly which model is missing. It is
 idempotent: run it again and the existing venv, `node_modules` and data are

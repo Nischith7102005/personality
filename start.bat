@@ -3,9 +3,15 @@ setlocal EnableExtensions
 title Persona - install and run
 cd /d "%~dp0"
 
+REM usage: start.bat        asks before each optional model
+REM        start.bat all    installs every optional model without asking
+set "ALL="
+if /i "%~1"=="all" set "ALL=1"
+
 echo ============================================================
 echo   PERSONA - digital human engine
 echo   double-click launcher: installs what is missing, then runs
+echo   run "start.bat all" to also install every optional model
 echo ============================================================
 echo.
 
@@ -52,11 +58,9 @@ if errorlevel 1 goto :fail_pip
 REM ------------------------------------------------------------------
 REM 4 - web dependencies
 REM ------------------------------------------------------------------
-if exist "node_modules\vite\package.json" goto :npm_ok
 echo [4/6] installing web dependencies ...
 call npm install --no-audit --no-fund
 if errorlevel 1 goto :fail_npm
-:npm_ok
 echo [4/6] web dependencies ready
 
 REM ------------------------------------------------------------------
@@ -67,18 +71,21 @@ echo [5/6] optional models. Nothing here is required: the app runs without
 echo       them and tells you what is missing in its capability panel.
 echo.
 set "ANS="
-set /p "ANS=      install local speech-to-text, faster-whisper - 150 MB plus a 500 MB model [y/N] "
-if /i "%ANS%"=="y" "%VPY%" -m pip install faster-whisper --disable-pip-version-check
+if defined ALL set "ANS=y"
+if not defined ANS set /p "ANS=      install local speech-to-text, faster-whisper - 150 MB plus a 500 MB model [y/N] "
+if /i "%ANS:~0,1%"=="y" "%VPY%" -m pip install faster-whisper --disable-pip-version-check
 echo.
 set "ANS="
-set /p "ANS=      install neural embeddings, sentence-transformers - about 2 GB with torch [y/N] "
-if /i "%ANS%"=="y" "%VPY%" -m pip install sentence-transformers --disable-pip-version-check
+if defined ALL set "ANS=y"
+if not defined ANS set /p "ANS=      install neural embeddings, sentence-transformers - about 2 GB with torch [y/N] "
+if /i "%ANS:~0,1%"=="y" "%VPY%" -m pip install sentence-transformers --disable-pip-version-check
 echo.
 where ollama >nul 2>nul
 if errorlevel 1 goto :no_ollama
 set "ANS="
-set /p "ANS=      ollama found. download a language model, llama3.2, about 2 GB [y/N] "
-if /i "%ANS%"=="y" ollama pull llama3.2
+if defined ALL set "ANS=y"
+if not defined ANS set /p "ANS=      ollama found. download a language model, llama3.2, about 2 GB [y/N] "
+if /i "%ANS:~0,1%"=="y" ollama pull llama3.2
 goto :after_models
 :no_ollama
 echo       ollama not installed: replies stay grounded in the uploaded material.
@@ -94,8 +101,11 @@ echo [6/6] starting the engine and the app ...
 echo       a demo persona, built from synthetic fixtures, is created if none exists
 set "SEEDARGS="
 set "ANS="
-set /p "ANS=      build the demo persona on first run? [Y/n] "
-if /i not "%ANS%"=="n" set "SEEDARGS=--seed"
+if defined ALL set "ANS=y"
+if not defined ANS set /p "ANS=      build the demo persona on first run? [Y/n] "
+if /i "%ANS:~0,1%"=="n" goto :seed_off
+set "SEEDARGS=--seed"
+:seed_off
 echo.
 call npm start -- %SEEDARGS%
 echo.
