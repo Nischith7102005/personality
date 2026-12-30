@@ -1,0 +1,23 @@
+# Core server (pure-python + small native wheels, safe on 4 GB VRAM / 8 GB RAM)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+pydantic==2.10.4
+numpy==2.2.1
+pillow==11.1.0
+pypdf==5.1.0
+python-docx==1.1.2
+psutil==6.1.1
+# Bundles a static ffmpeg binary so audio/video decoding works without a system install.
+imageio-ffmpeg==0.5.1
+
+# ---------------------------------------------------------------------------
+# OPTIONAL heavy backends. The server detects these at runtime and reports what
+# is actually available in /api/system/capabilities. Nothing here is required
+# for the app to run; install only what your hardware can carry.
+#
+#   faster-whisper==1.1.0     local ASR (needs a CTranslate2 model on disk)
+#   sentence-transformers==3.3.1   neural embeddings (all-MiniLM-L6-v2)
+#   torch / torchaudio        for resemblyzer-style speaker embeddings
+#   opencv-python-headless    Haar-cascade face detection (better boxes)
+# ---------------------------------------------------------------------------

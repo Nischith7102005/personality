@@ -1,0 +1,5 @@
+# Batch files must stay CRLF on every checkout, whatever the user's autocrlf is.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh  text eol=lf
+*.mjs text eol=lf
